@@ -2,7 +2,7 @@
 
 This document is superseded by [Isolated custom GitHub Actions](CUSTOM_WORKFLOW_POLICY.md).
 Read that document for the current workflow names, migration sequence,
-required status checks, security scanning, upstream drift review, and signed
+required status checks, security scanning, upstream workflow review, and signed
 release trust boundaries.
 
 In short:

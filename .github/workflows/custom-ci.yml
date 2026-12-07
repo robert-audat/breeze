@@ -31,21 +31,9 @@ jobs:
           bash -n scripts/guided-setup.sh
           bash -n scripts/custom-release/list-verified-images.sh
           bash -n scripts/custom-release/verify-image-set.sh
-          node --test scripts/custom-release/signed-custom-release.test.mjs scripts/custom-release/workflow-diff.test.mjs scripts/custom-release/review-upstream-drift.test.mjs
+          node --test scripts/custom-release/signed-custom-release.test.mjs scripts/custom-release/review-upstream-drift.test.mjs
           bash scripts/check-guided-setup-upgrade.sh
           node --test scripts/release/verify-release-images.test.mjs scripts/release/release-image-consumers.test.mjs
-
-  workflow-drift:
-    name: CUSTOM / Workflow drift advisory
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - name: Compare upstream workflow files against reviewed baseline
-        run: node scripts/custom-release/check-workflow-drift.mjs
 
   app-tests:
     name: CUSTOM / Tests (${{ matrix.label }})
