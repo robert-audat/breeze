@@ -60,7 +60,6 @@ git commit -m "ci: isolate local binary source smoke workflow"
 git push origin feat/isolated-custom-workflows
 ```
 
-This will remove the single remaining original-workflow drift warning.
 Never replace this comprehensive end-to-end test with a less complete smoke
 check merely to shorten the workflow.
 
@@ -114,19 +113,35 @@ Retain all other inherited upstream release, hosted CI, merge-queue and
 scheduled workflows disabled. If a new workflow has not yet been indexed by
 GitHub, first let the corresponding PR/push event run it, and then retry.
 
-## Upstream workflow drift
+## Upstream workflow review
 
-`scripts/custom-release/check-workflow-drift.mjs` compares the original
-workflow blobs with the last manually reviewed official baseline recorded in
-`scripts/custom-release/workflow-baseline.json`. It emits GitHub warnings,
-not CI failures. After integrating a new official Breeze release:
+**CUSTOM / Upstream workflow review** (`.github/workflows/custom-upstream-review.yml`)
+runs on every pull request to `custom` and tells you when an upstream update
+requires changes to the CUSTOM workflows:
 
-1. Examine upstream original changes in `.github/workflows/` and
-   `.github/actions/`.
-2. Update fork-owned `custom-*.yml` where security fixes, build behavior,
-   dependency requirements or tests need to be carried forward.
-3. Run actionlint and CI; update the reviewed baseline manifest only after
-   consciously reviewing the originals.
+- It compares the upstream commit the PR contains (its merge base with the
+  synchronized fork `main`) with `upstreamCommit` in
+  `scripts/custom-release/workflow-baseline.json`. When they are equal, the PR
+  merges no upstream update and the check passes immediately.
+- Otherwise it lists what changed upstream since the baseline: upstream
+  workflows listed in `workflowMappings`, with the changed jobs and the CUSTOM
+  file to check; new upstream workflows; and `.github/actions/**` used by a
+  CUSTOM workflow. Other upstream workflow changes are listed for information.
+  The job summary and the artifact contain the upstream diff.
+- If anything needs a look, the check fails, so GitHub sends its failed
+  workflow notification to the PR author (enable email for Actions in your
+  GitHub notification settings). It is not a required check: a failure never
+  blocks merging.
+
+**Upstream update procedure:** sync `main`, create an integration branch from
+`custom`, merge the upstream release tag into it, and open a PR to `custom`.
+If the review fails, carry the needed changes into the CUSTOM workflows,
+disable new upstream workflows that must not run in the fork, then set
+`upstreamRelease` and `upstreamCommit` to the merged release in the same PR;
+the check then passes. Never advance the baseline without reading the report.
+
+Implementation: `scripts/custom-release/review-upstream-drift.mjs`, tested in
+`CUSTOM / Release safety`.
 
 ## Signed releases and release protection
 
@@ -156,54 +171,3 @@ All server-only releases retain original signed binaries and original M365
 executor image references. Self-signed agents/viewers/helpers use a separate
 binary signing trust and distribution process. Portal and custom M365 executor
 publishing need additional workflows/manifest policy before use in production.
-
-
-## Advisory-only upstream compatibility review
-
-The fork also runs **CUSTOM / Upstream Compatibility Review** from
-`.github/workflows/custom-upstream-review.yml` on every pull request targeting
-`custom` and every push to `custom`. The review is informational only:
-
-- The workflow is **not** a required status check and is **not** included in
-  `CUSTOM / Required Checks`. Upstream differences never block a merge.
-- It reviews the upstream range the checkout actually integrates: from the
-  last manually reviewed `upstreamCommit` in
-  `scripts/custom-release/workflow-baseline.json` to the merge base of the
-  checkout and the synchronized fork `main`. Upstream commits beyond that
-  merge base are listed separately as pending, never as integrated.
-- On pull requests the reviewed baseline is read from the target branch, so
-  an integration PR may advance the baseline and is still reviewed from the
-  previous one. Pushes read it from the pushed commit.
-- For each mapped upstream workflow it compares the changed jobs and steps.
-  `jobMappings` names the CUSTOM jobs that mirror each upstream job; mappings
-  without an entry mirror every job. A changed mirrored job raises a warning,
-  and a changed step is marked when a CUSTOM workflow runs the same command
-  or local action. Unmirrored jobs are listed without a warning.
-- It lists the repository inputs CUSTOM jobs invoke (scripts, local actions,
-  configs, Dockerfiles) that changed upstream, both integrated and pending.
-  Trigger `paths:` filters and comments are not inputs.
-- It reports upstream changes to workflows, shared `.github/actions/**`,
-  app and endpoint tests, endpoint implementations, test configuration,
-  dependencies, and build/security/release inputs, and whether the checkout
-  carries each integrated file unchanged or modified.
-- Its Actions summary and downloadable artifact include a file inventory,
-  integrated upstream patch, pairwise original-to-CUSTOM workflow diffs,
-  and machine-readable JSON. The artifact is retained for 30 days.
-
-Implementation: `scripts/custom-release/review-upstream-drift.mjs` with the
-dependency-free workflow parser `scripts/custom-release/workflow-diff.mjs`;
-both are tested in `CUSTOM / Release safety`. The earlier
-`CUSTOM / Workflow drift advisory` remains in place. When a CUSTOM job starts
-or stops mirroring an upstream job, update `jobMappings` in the same PR.
-
-**Upstream update procedure:** Sync `main`, prepare an integration branch
-from `custom`, merge the selected upstream release into that branch, and open
-a PR targeting `custom`. Read the advisory report before merging, adapt
-custom workflows if needed, and run the review again after the merge. A sync
-of `main` alone will not trigger this custom-branch-only workflow.
-
-Only advance `upstreamCommit`, `upstreamRelease`, and the reviewed hash entries
-after the new upstream version has been consciously reviewed and integrated.
-Advancing them in the integration PR itself is fine, because the pull request
-review keeps reading the previous baseline from `custom`. Never update the
-baseline automatically merely to clear drift warnings.

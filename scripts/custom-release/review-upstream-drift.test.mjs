@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 const repo = mkdtempSync(join(tmpdir(), 'custom-upstream-review-'));
 const env = {
@@ -12,14 +12,14 @@ const env = {
   GIT_AUTHOR_NAME: 'test', GIT_AUTHOR_EMAIL: 'test@example.invalid',
   GIT_COMMITTER_NAME: 'test', GIT_COMMITTER_EMAIL: 'test@example.invalid',
 };
-for (const key of ['BASELINE_REF', 'GITHUB_BASE_REF', 'GITHUB_STEP_SUMMARY', 'REPORT_DIR']) delete env[key];
+delete env.GITHUB_STEP_SUMMARY;
 const git = (...args) => execFileSync('git', args, { cwd: repo, env, encoding: 'utf8' }).trim();
 const write = (file, text) => {
   mkdirSync(dirname(join(repo, file)), { recursive: true });
   writeFileSync(join(repo, file), text);
 };
 const commit = (message) => { git('add', '-A'); git('commit', '-q', '-m', message); return git('rev-parse', 'HEAD'); };
-const ci = (unitTests, lint) => `name: CI
+const ci = (unitTests) => `name: CI
 on:
   push:
     branches: [main]
@@ -32,102 +32,83 @@ jobs:
   lint-agent:
     runs-on: ubuntu-latest
     steps:
-      - name: Lint
-        run: ${lint}
+      - run: go vet ./...
 `;
-const baselineJson = (release, commitSha) => JSON.stringify({
-  upstreamRelease: release, upstreamCommit: commitSha, blobs: {},
+const setBaseline = (sha) => write('scripts/custom-release/workflow-baseline.json', JSON.stringify({
+  upstreamRelease: 'reviewed', upstreamCommit: sha,
   workflowMappings: { '.github/workflows/ci.yml': ['.github/workflows/custom-ci.yml'] },
-  jobMappings: { '.github/workflows/ci.yml': { 'test-api': ['.github/workflows/custom-ci.yml:app-tests'] } },
-}, null, 2) + '\n';
+}));
 
-// Upstream: U0 (reviewed), U1 (release merged into custom), U2 (pending on main).
+// Upstream: U0 reviewed, U1 changes workflows and actions, U2 changes no workflow.
 git('init', '-q', '-b', 'upstream');
-write('.github/workflows/ci.yml', ci('pnpm --filter @breeze/api test', 'go vet ./...'));
-write('scripts/check.sh', 'echo v0\n');
-write('apps/api/src/trigger-only.ts', 'export const v = 0;\n');
-const u0 = commit('upstream v0');
-write('.github/workflows/ci.yml', ci('pnpm --filter @breeze/api test --reporter=dot', 'go vet -race ./...'));
-write('scripts/check.sh', 'echo v1\n');
-write('apps/api/src/trigger-only.ts', 'export const v = 1;\n');
-const u1 = commit('upstream v1');
-write('scripts/check.sh', 'echo v2\n');
-write('.github/workflows/new.yml', 'name: New\non: push\njobs:\n  x:\n    steps:\n      - run: echo\n');
-const u2 = commit('upstream v2');
+write('.github/workflows/ci.yml', ci('pnpm test'));
+write('.github/workflows/other.yml', 'on: push\njobs:\n  x:\n    steps:\n      - run: echo 0\n');
+write('.github/actions/used/action.yml', 'runs:\n  using: composite\n');
+write('.github/actions/unused/action.yml', 'runs:\n  using: composite\n');
+const u0 = commit('upstream 0');
+write('.github/workflows/ci.yml', ci('pnpm test --reporter=dot'));
+write('.github/workflows/other.yml', 'on: push\njobs:\n  x:\n    steps:\n      - run: echo 1\n');
+write('.github/workflows/new.yml', 'on: push\njobs:\n  y:\n    steps:\n      - run: echo\n');
+write('.github/actions/used/action.yml', 'runs:\n  using: node24\n');
+write('.github/actions/unused/action.yml', 'runs:\n  using: node24\n');
+const u1 = commit('upstream 1');
+write('scripts/check.sh', 'echo 2\n');
+const u2 = commit('upstream 2');
 
-// Custom: C0 on U0 with reviewed baseline U0, then merge U1 and advance the baseline.
+// Custom: tooling on U0, then the U1 update merged.
 git('checkout', '-q', '-b', 'custom', u0);
-write('.github/workflows/custom-ci.yml', `name: CUSTOM / CI
-on:
-  pull_request:
-    paths:
-      - "apps/api/src/trigger-only.ts"
-jobs:
-  app-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Unit tests
-        run: pnpm --filter @breeze/api test
-      - name: Check
-        run: bash scripts/check.sh
-`);
-for (const file of ['review-upstream-drift.mjs', 'workflow-diff.mjs']) {
-  mkdirSync(join(repo, 'scripts/custom-release'), { recursive: true });
-  copyFileSync(join(import.meta.dirname, file), join(repo, 'scripts/custom-release', file));
-}
-write('scripts/custom-release/workflow-baseline.json', baselineJson('v0', u0));
-const c0 = commit('custom tooling');
-git('merge', '-q', '--no-ff', '-m', 'merge upstream v1', u1);
-write('scripts/custom-release/workflow-baseline.json', baselineJson('v1', u1));
-commit('advance baseline');
-git('update-ref', 'refs/remotes/origin/custom', c0);
+write('.github/workflows/custom-ci.yml', 'jobs:\n  app-tests:\n    steps:\n      - uses: ./.github/actions/used\n');
+mkdirSync(join(repo, 'scripts/custom-release'), { recursive: true });
+copyFileSync(join(import.meta.dirname, 'review-upstream-drift.mjs'), join(repo, 'scripts/custom-release/review-upstream-drift.mjs'));
+setBaseline(u0);
+commit('custom tooling');
+git('merge', '-q', '--no-ff', '-m', 'merge upstream 1', u1);
 git('update-ref', 'refs/remotes/origin/main', u2);
 
-function review(extraEnv = {}) {
+function review() {
   const reportDir = mkdtempSync(join(tmpdir(), 'custom-upstream-report-'));
-  const stdout = execFileSync('node', ['scripts/custom-release/review-upstream-drift.mjs'], {
-    cwd: repo, env: { ...env, REPORT_DIR: reportDir, ...extraEnv }, encoding: 'utf8',
+  const result = spawnSync('node', ['scripts/custom-release/review-upstream-drift.mjs'], {
+    cwd: repo, env: { ...env, REPORT_DIR: reportDir }, encoding: 'utf8',
   });
-  const report = JSON.parse(readFileSync(join(reportDir, 'report.json'), 'utf8'));
-  const markdown = readFileSync(join(reportDir, 'report.md'), 'utf8');
+  const reportFile = join(reportDir, 'report.md');
+  const report = existsSync(reportFile) ? readFileSync(reportFile, 'utf8') : '';
+  const patch = existsSync(join(reportDir, 'upstream-workflows.patch'));
   rmSync(reportDir, { recursive: true, force: true });
-  return { stdout, report, markdown };
+  return { status: result.status, stdout: result.stdout, report, patch };
 }
 
 test.after(() => rmSync(repo, { recursive: true, force: true }));
 
-test('pull request review uses the target branch baseline and the integrated range', () => {
-  const { stdout, report, markdown } = review({ GITHUB_BASE_REF: 'custom' });
-  assert.equal(report.baselineRef, 'refs/remotes/origin/custom');
-  assert.equal(report.baselineCommit, u0);
-  assert.equal(report.candidateBaselineCommit, u1);
-  assert.equal(report.integratedCommit, u1);
-  assert.equal(report.mainSha, u2);
-  assert.equal(report.pendingCommits, 1);
-  assert.match(markdown, /This checkout advances the baseline to \*\*v1\*\*/);
-
-  const ciWorkflow = report.workflows.find((entry) => entry.original === '.github/workflows/ci.yml');
-  assert.equal(ciWorkflow.changedInIntegratedRange, true);
-  const jobs = Object.fromEntries(ciWorkflow.jobs.map((job) => [job.job, job]));
-  assert.deepEqual(jobs['test-api'].mirroredBy, ['.github/workflows/custom-ci.yml:app-tests']);
-  assert.deepEqual(jobs['test-api'].steps, [{ step: 'Unit tests', status: 'changed', sameCommandInCustom: true }]);
-  assert.deepEqual(jobs['lint-agent'].mirroredBy, []);
-  assert.match(stdout, /Mirrored upstream job changed::\.github\/workflows\/ci\.yml job test-api/);
-  assert.doesNotMatch(stdout, /job lint-agent/);
-
-  const inputs = report.inputs.find((entry) => entry.workflow === '.github/workflows/custom-ci.yml');
-  assert.deepEqual(inputs.integrated, ['scripts/check.sh']);
-  assert.deepEqual(inputs.pending, ['scripts/check.sh']);
-  assert.deepEqual(report.unmappedWorkflows, []);
-  assert.deepEqual(report.pendingUnmappedWorkflows, ['.github/workflows/new.yml']);
+test('fails with a report while a merged upstream update needs CUSTOM review', () => {
+  const { status, stdout, report, patch } = review();
+  assert.equal(status, 1);
+  assert.match(stdout, /::error title=CUSTOM workflows need review::3 upstream change/);
+  assert.match(report, /- `\.github\/workflows\/ci\.yml`: check `custom-ci\.yml`; changed: test-api\n/);
+  assert.match(report, /- `\.github\/actions\/used\/action\.yml`: check `custom-ci\.yml`/);
+  assert.match(report, /- `\.github\/workflows\/new\.yml`: new upstream workflow/);
+  assert.match(report, /## Other upstream changes[\s\S]*`\.github\/actions\/unused\/action\.yml`[\s\S]*`\.github\/workflows\/other\.yml`/);
+  assert.equal(patch, true);
 });
 
-test('push review of an already reviewed baseline reports nothing integrated', () => {
-  const { stdout, report } = review();
-  assert.equal(report.baselineRef, 'HEAD');
-  assert.equal(report.baselineCommit, u1);
-  assert.deepEqual(report.integratedChangesByCategory, {});
-  assert.ok(report.workflows.every((entry) => entry.jobs.length === 0));
-  assert.deepEqual(report.inputs.find((entry) => entry.workflow === '.github/workflows/custom-ci.yml').integrated, []);
-  assert.doesNotMatch(stdout, /::warning/);
+test('passes once the baseline is advanced to the merged update', () => {
+  setBaseline(u1);
+  const { status, stdout } = review();
+  assert.equal(status, 0);
+  assert.match(stdout, /No upstream update beyond the reviewed baseline/);
+});
+
+test('passes when a merged update changes no workflow used by CUSTOM', () => {
+  git('commit', '-q', '-am', 'advance baseline');
+  git('merge', '-q', '--no-ff', '-m', 'merge upstream 2', u2);
+  const { status, report, patch } = review();
+  assert.equal(status, 0);
+  assert.match(report, /No upstream workflow mirrored by CUSTOM/);
+  assert.equal(patch, false);
+});
+
+test('fails when the baseline is not part of the merged upstream history', () => {
+  setBaseline('0'.repeat(40));
+  const { status, stdout } = review();
+  assert.equal(status, 1);
+  assert.match(stdout, /::error title=Upstream baseline::/);
 });
