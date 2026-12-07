@@ -31,7 +31,7 @@ jobs:
           bash -n scripts/guided-setup.sh
           bash -n scripts/custom-release/list-verified-images.sh
           bash -n scripts/custom-release/verify-image-set.sh
-          node --test scripts/custom-release/signed-custom-release.test.mjs
+          node --test scripts/custom-release/signed-custom-release.test.mjs scripts/custom-release/workflow-diff.test.mjs scripts/custom-release/review-upstream-drift.test.mjs
           bash scripts/check-guided-setup-upgrade.sh
           node --test scripts/release/verify-release-images.test.mjs scripts/release/release-image-consumers.test.mjs
 

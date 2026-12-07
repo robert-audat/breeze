@@ -39,5 +39,30 @@
     ".github/workflows/windows-installer-bootstrap.yml": [
       ".github/workflows/custom-windows-installer.yml"
     ]
+  },
+  "jobMappingsNote": "Upstream jobs mirrored by CUSTOM jobs in workflows that are not one-to-one copies. Mappings without an entry here mirror every upstream job.",
+  "jobMappings": {
+    ".github/workflows/ci.yml": {
+      "lint": [
+        ".github/workflows/custom-ci.yml:release-safety",
+        ".github/workflows/custom-ci.yml:app-tests"
+      ],
+      "test-api": [".github/workflows/custom-ci.yml:app-tests"],
+      "test-web": [".github/workflows/custom-ci.yml:app-tests"],
+      "test-portal": [".github/workflows/custom-ci.yml:app-tests"],
+      "build-api": [".github/workflows/custom-ci.yml:docker-build"],
+      "build-web": [".github/workflows/custom-ci.yml:docker-build"],
+      "build-portal": [".github/workflows/custom-ci.yml:docker-build"]
+    },
+    ".github/workflows/security.yml": {
+      "npm-audit": [".github/workflows/custom-security.yml:dependency-audit"],
+      "trivy-image-scan": [".github/workflows/custom-ci.yml:image-scan"]
+    },
+    ".github/workflows/release.yml": {
+      "validate-release-lineage": [".github/workflows/custom-release.yml:validate"],
+      "build-docker-api": [".github/workflows/custom-release.yml:publish"],
+      "build-docker-web": [".github/workflows/custom-release.yml:publish"],
+      "create-release": [".github/workflows/custom-release.yml:publish"]
+    }
   }
 }

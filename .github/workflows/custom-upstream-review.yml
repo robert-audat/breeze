@@ -32,10 +32,17 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Fetch synchronized fork main
-        run: git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+      # On pull requests the reviewed baseline is read from the target branch.
+      - name: Fetch synchronized fork main and pull request base
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          fi
 
-      - name: Compare upstream and custom workflows
+      - name: Review integrated upstream changes against CUSTOM workflows
         env:
           REPORT_DIR: ${{ runner.temp }}/breeze-upstream-review
         run: node scripts/custom-release/review-upstream-drift.mjs
