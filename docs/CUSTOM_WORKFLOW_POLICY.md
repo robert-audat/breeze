@@ -130,7 +130,7 @@ not CI failures. After integrating a new official Breeze release:
 
 ## Signed releases and release protection
 
-Official `v0.130.0` points to the same `e8ba47ef...` commit from which
+Official `v0.131.0` points to the same `b9ad270f...` commit from which
 the current `custom` branch diverges. Its official signed image manifest
 assets exist. Do not merge newer upstream main development commits into
 `custom` before publishing a release claiming this baseline.
