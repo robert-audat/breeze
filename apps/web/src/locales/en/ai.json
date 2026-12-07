@@ -24,7 +24,9 @@
       "publicTo": "Customer-visible reply to {{recipient}}",
       "publicNoRecipient": "Customer-visible reply (emails the requester)",
       "publicNoEmail": "Customer-visible reply (no requester email on file, so no email is sent)",
-      "internal": "Internal note (not visible to the customer)"
+      "internal": "Internal note (not visible to the customer)",
+      "editReplaces": "Replaces the text of an existing comment with:",
+      "deleteNotice": "An existing comment on this ticket will be deleted."
     },
     "memory": {
       "heading": "Wisp will remember",
@@ -59,6 +61,8 @@
     "expired": "This request expired before it could be decided.",
     "notSoleApprover": "Another approver is now required — you can no longer approve your own request.",
     "siteCeiling": "This approval grants organization-wide authority. Your access is limited to specific sites, so another approver needs to decide it.",
+    "mfaRequired": "Approving this action needs a second factor. Sign out and sign in again with your second factor, or approve it on the Approvals page with a code from your authenticator app.",
+    "codeRejected": "That code was not accepted. Each code works once, so wait for the next code from your authenticator app and try again.",
     "approverScopeRequired": "This approval affects every organization under the partner, so it needs a partner-level approver with access to all organizations.",
     "noApproverDevice": "Approving your own request requires Touch ID / Windows Hello.",
     "freshFactorRequired": "This check needs a fresh passkey confirmation (Touch ID, Windows Hello or a hardware key) made for this approval. Try again.",
@@ -535,6 +539,8 @@
     "createTicket": "Create ticket"
   },
   "scriptProposal": {
+    "unavailable": "This proposal is no longer available. It may have been decided, expired or belong to another organization.",
+    "loadFailed": "This proposal could not be loaded. Try again in a moment.",
     "title": "AI-authored script",
     "goal": "Goal",
     "expectedEffect": "Expected effect",

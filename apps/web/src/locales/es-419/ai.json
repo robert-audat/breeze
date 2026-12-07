@@ -24,7 +24,9 @@
       "publicTo": "Respuesta visible para el cliente a {{recipient}}",
       "publicNoRecipient": "Respuesta visible para el cliente (se envía por correo al solicitante)",
       "publicNoEmail": "Respuesta visible para el cliente (no hay correo del solicitante registrado, así que no se envía correo)",
-      "internal": "Nota interna (no visible para el cliente)"
+      "internal": "Nota interna (no visible para el cliente)",
+      "editReplaces": "Reemplaza el texto de un comentario existente por:",
+      "deleteNotice": "Se eliminará un comentario existente de este ticket."
     },
     "memory": {
       "heading": "Wisp recordará",
@@ -59,6 +61,8 @@
     "expired": "Esta solicitud expiró antes de poder decidirse.",
     "notSoleApprover": "Ahora se requiere otro aprobador: ya no puedes aprobar tu propia solicitud.",
     "siteCeiling": "Esta aprobación otorga autoridad en toda la organización. Tu acceso está limitado a sitios específicos, así que otro aprobador debe decidir sobre esta solicitud.",
+    "mfaRequired": "Para aprobar esta acción se necesita un segundo factor. Cierra sesión y vuelve a iniciarla con tu segundo factor, o apruébala en la página Aprobaciones con un código de tu app de autenticación.",
+    "codeRejected": "No se aceptó ese código. Cada código sirve una sola vez, así que espera el siguiente código de tu app de autenticación e inténtalo de nuevo.",
     "approverScopeRequired": "Esta aprobación afecta a todas las organizaciones del partner, así que requiere un aprobador a nivel de partner con acceso a todas las organizaciones.",
     "noApproverDevice": "Aprobar tu propia solicitud requiere Touch ID / Windows Hello.",
     "freshFactorRequired": "Esta verificación requiere una confirmación nueva con passkey (Touch ID, Windows Hello o una llave de hardware) para esta aprobación. Inténtalo de nuevo.",
@@ -535,6 +539,8 @@
     "createTicket": "Crear ticket"
   },
   "scriptProposal": {
+    "unavailable": "Esta propuesta ya no está disponible. Puede que ya se haya decidido, haya caducado o pertenezca a otra organización.",
+    "loadFailed": "No se pudo cargar esta propuesta. Inténtalo de nuevo en un momento.",
     "title": "Script creado por IA",
     "goal": "Objetivo",
     "expectedEffect": "Efecto esperado",

@@ -43,6 +43,7 @@ import (
 	"github.com/breeze-rmm/agent/internal/httputil"
 	"github.com/breeze-rmm/agent/internal/inbox"
 	"github.com/breeze-rmm/agent/internal/ipc"
+	"github.com/breeze-rmm/agent/internal/isolation"
 	"github.com/breeze-rmm/agent/internal/logging"
 	"github.com/breeze-rmm/agent/internal/mgmtdetect"
 	"github.com/breeze-rmm/agent/internal/monitoring"
@@ -448,6 +449,11 @@ type Command struct {
 	ID      string         `json:"id"`
 	Type    string         `json:"type"`
 	Payload map[string]any `json:"payload"`
+	// receivedAt is when a backup verification command reached this agent,
+	// stamped by both dispatch sites before it joins its pool's queue
+	// (stampVerificationReceipt). Zero for every other command and for a
+	// handler reached any other way, which then deducts no wait (#11813).
+	receivedAt time.Time
 }
 
 // helperLifecycleController is the subset of *sessionbroker.HelperLifecycleManager
@@ -722,6 +728,9 @@ type Heartbeat struct {
 	pamDeclineCheckerInstalled atomic.Bool
 	// pamWithdrawKick wakes the withdraw drain right after a decline.
 	pamWithdrawKick chan struct{}
+	// userHelperTaskKick wakes the Windows user-helper logon task repair
+	// (#12580) once the helper reconcile has put a missing executable back.
+	userHelperTaskKick chan struct{}
 	// pamDeclineWait bounds how long an apply waits for an open dialog's
 	// answer. Zero means pamDialogTimeout + pamDismissTimeout; tests shrink it.
 	pamDeclineWait time.Duration
@@ -873,6 +882,10 @@ type Heartbeat struct {
 	retryCfg    httputil.RetryConfig
 	stopOnce    sync.Once
 	authMon     *authstate.Monitor
+
+	// agentStartsAfter replaces auditLog.AgentStartsAfter for the pending
+	// restart's agent history (#12827); tests only. Nil uses the audit log.
+	agentStartsAfter func(token string) ([]string, bool, error)
 
 	// HP warranty (#5511 observe-first): the in-memory CMSL mode and the
 	// observe schedule (warranty_mode.go, hp_warranty_observe.go). The clock
@@ -1293,6 +1306,13 @@ type Heartbeat struct {
 	// stop, proceed" rather than calling a method on a nil broker.
 	backupHelperStopIfIdle func() bool
 
+	// backupForwarderOverride replaces the session broker for
+	// forwardToBackupHelper, and verificationClock time.Now for a
+	// verification's receipt stamp and its lane wait. Test seams; nil in
+	// production.
+	backupForwarderOverride backupHelperForwarder
+	verificationClock       func() time.Time
+
 	// backupHelperInstallMu serializes installBackupBinary so the periodic
 	// reconcile and any future manual dev-push surface for this component
 	// can't race on the shared install path, mirroring userHelperInstallMu.
@@ -1376,13 +1396,14 @@ func NewWithVersion(cfg *config.Config, version string, token *secmem.SecureStri
 		stopChan:      make(chan struct{}),
 		pamUnableStop: make(chan struct{}),
 		// Memory-only until SetStatePath gives it a file.
-		pamDeclines:     pamdecline.NewStore("", nil),
-		pamWithdrawKick: make(chan struct{}, 1),
-		metricsCol:      collectors.NewMetricsCollector(),
-		hardwareCol:     collectors.NewHardwareCollector(),
-		softwareCol:     collectors.NewSoftwareCollectorWithVersion(version),
-		inventoryCol:    collectors.NewInventoryCollector(),
-		vpnCol:          collectors.NewVPNCollector(),
+		pamDeclines:        pamdecline.NewStore("", nil),
+		pamWithdrawKick:    make(chan struct{}, 1),
+		userHelperTaskKick: make(chan struct{}, 1),
+		metricsCol:         collectors.NewMetricsCollector(),
+		hardwareCol:        collectors.NewHardwareCollector(),
+		softwareCol:        collectors.NewSoftwareCollectorWithVersion(version),
+		inventoryCol:       collectors.NewInventoryCollector(),
+		vpnCol:             collectors.NewVPNCollector(),
 		changeTrackerCol: collectors.NewChangeTrackerCollector(
 			filepath.Join(config.GetDataDir(), "change_tracker_snapshot.json"),
 		),
@@ -1627,6 +1648,13 @@ func NewWithVersion(cfg *config.Config, version string, token *secmem.SecureStri
 		),
 		cfg.PatchRebootMaxPerDay,
 	)
+	// The boot a pending restart was scheduled in (#12827): a restart from an
+	// earlier boot is never restored. The same identity network isolation
+	// relies on; it falls back to a per-process id, which restores nothing.
+	h.rebootMgr.SetBootID(isolation.SystemClock().BootID)
+	// ...and the enrollment: a reinstall or re-enroll keeps the data folder
+	// but gets a new agent id, and must not inherit the old one's restart.
+	h.rebootMgr.SetEnrollment(func() string { return h.config.AgentID })
 	flashguard.Default().SetCountdownProbe(h.rebootMgr.OSCountdownArmed)
 	// The restart card (#10190 W05): each rung is offered to the prompt host
 	// first; a rung no session can draw goes out as above, unchanged.
@@ -2433,6 +2461,8 @@ func (h *Heartbeat) Start() {
 	h.startTimeSync()
 	h.startWorkloads()
 	h.startWake()
+	// #12580: keep the Windows user-helper logon task registered.
+	h.startUserHelperTaskRepair()
 	h.startPamReconciliationRetryLoop()
 	// #8971: deliver the user's PAM declines to the server (outbox drain).
 	go h.runPamWithdrawDrain()
@@ -5734,8 +5764,10 @@ func (h *Heartbeat) sendHeartbeat() {
 		updateRelocationFDAHealth(h.healthMon, defaultRelocationFDAProbe())
 	}
 
-	// Before the snapshot so this beat's control_plane component is current.
+	// Before the snapshot so this beat's control_plane and server_connection
+	// components are current.
 	echStatus := h.observeControlPlane()
+	h.observeServerConnection()
 
 	healthSnapshot := h.healthMon.Snapshot(health.SnapshotMetadata{
 		DeviceID:         h.config.DeviceID,
@@ -7691,6 +7723,7 @@ func (h *Heartbeat) handleHelperSessionAuthenticated(session *sessionbroker.Sess
 	// Assist helper. Independent of the token push below.
 	h.replayEndpointMessages(session)
 	h.replayChat(session)
+	h.announceRestoredRestart()
 	if session == nil || !shouldPushHelperToken(session.AllowedScopes) {
 		return
 	}
@@ -7938,6 +7971,9 @@ func (h *Heartbeat) executeCommandViaPoolReportingDelivery(cmd Command) (result 
 		return h.runTrackedCommand(cmd), true
 	}
 
+	// Before the pool: a verification's wait in its lane comes out of its
+	// budget (#11813).
+	cmd = h.stampVerificationReceipt(cmd)
 	pool := h.commandPoolFor(cmd.Type)
 	if pool == nil {
 		return h.executeCommand(cmd), true
@@ -9096,6 +9132,9 @@ func (h *Heartbeat) reconcileUserHelper(binaryPath string) {
 	}
 	log.Info("user-helper reconciliation: installed missing helper binary",
 		"path", helperPath, "version", h.agentVersion)
+	// The task that starts it may have gone with it (#12580): check now
+	// rather than at the next scheduled check.
+	h.kickUserHelperTaskCheck()
 }
 
 // userHelperReconcilePersistentThreshold is the consecutive-failure count at

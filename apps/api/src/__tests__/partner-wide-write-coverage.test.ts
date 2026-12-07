@@ -179,6 +179,7 @@ const ALLOWED_WITHOUT_CAPABILITY_CHECK: Record<string, string> = {
   // --- integrations / connections owned by the partner but gated elsewhere ---
   'routes/accounting/index.ts': 'QBO/Xero connection lifecycle is gated by its own admin permission set',
   'routes/oauthInteraction.ts': 'records the end-user\'s own OAuth consent grant, not partner configuration',
+  'services/mcpConnectionToolListMode.ts': 'the one write sets the display mode of the caller\'s OWN OAuth grants: account_id = the signed-in user is in the UPDATE itself (routes/lifecycle.ts PATCH /me/oauth-clients/:clientId/mcp-tool-list-mode, interactive session required); other users\' grants untouched is pinned in mcpToolListModeRoutes.integration.test.ts. The partner surface of this module is read-only',
 
   // --- known gaps, tracked; listed so the count cannot silently grow ---------
   // Corrected 2026-09 (site-ceiling gate review): this entry previously read
@@ -291,8 +292,9 @@ const ALLOWED_WITHOUT_CAPABILITY_CHECK: Record<string, string> = {
   // inside the link-write transaction. syncManagedSoftwarePolicy's only
   // request-path callers are services/configurationPolicy.ts addFeatureLink /
   // updateFeatureLink, reached for a security_agents link only from
-  // routes/configurationPolicies/featureLinks.ts (POST + PATCH) and
-  // services/aiToolsConfigPolicy.ts (`manage_policy_feature_link`), which each
+  // routes/configurationPolicies/featureLinks.ts (POST + PATCH),
+  // services/aiToolsConfigPolicy.ts (`manage_policy_feature_link`) and
+  // services/configPolicyCopy.ts (Copy, #12309: an MSP-owned copy), which each
   // refuse a partner-wide config policy without canManagePartnerWidePolicies
   // BEFORE calling them. The monitor-family callers of add/updateFeatureLink
   // currently pass only `monitors` links. The caller set is pinned by
@@ -301,7 +303,7 @@ const ALLOWED_WITHOUT_CAPABILITY_CHECK: Record<string, string> = {
   // system context and only re-derives rows for links that already exist,
   // again copying the config policy's own axis.
   'services/securityAgents/managedPolicyGenerator.ts':
-    'derived write: owner axis copied from the security_agents link\'s config policy, never caller-chosen; request-path callers (routes/configurationPolicies/featureLinks.ts POST/PATCH, services/aiToolsConfigPolicy.ts manage_policy_feature_link) gate partner-wide config policies on canManagePartnerWidePolicies before addFeatureLink/updateFeatureLink reach it; the repair sweep runs in system context over existing links — verify those callers still gate when editing this file',
+    'derived write: owner axis copied from the security_agents link\'s config policy, never caller-chosen; request-path callers (routes/configurationPolicies/featureLinks.ts POST/PATCH, services/aiToolsConfigPolicy.ts manage_policy_feature_link, services/configPolicyCopy.ts copyConfigPolicy for an MSP-owned copy) gate partner-wide config policies on canManagePartnerWidePolicies before addFeatureLink/updateFeatureLink reach it; the repair sweep runs in system context over existing links — verify those callers still gate when editing this file',
   'services/timeEntryService.ts': 'technician time/billing records, org/user-axis authority',
   // #4617 W02 customer approval: the gate holds/releases a ticket's own time
   // entries (awaiting_approval <-> not_billed/no_charge) under that ticket's
@@ -433,6 +435,7 @@ const ALLOWED_WITHOUT_CAPABILITY_CHECK: Record<string, string> = {
   'services/ticketMailbox/consentSessionService.ts': 'consent start gated in routes/tickets/mailboxConnect.ts; callback consumes its signed session',
   'services/ticketMailbox/markIngestedGmailHandled.ts': 'inbound worker only: records/clears the mark-handled failure code on the same connection generation that ingested the message; the setting itself is written only by the gated PATCH in routes/tickets/mailboxConnect.ts',
   'services/unifi/unifiConnectionService.ts': 'every /unifi route passes the global capability middleware in routes/unifi/index.ts',
+  'services/unifi/unifiKeyService.ts': 'only write is the #11808 D12 legacy-key reconcile in getSyncKeys; callers are the /unifi routes (global capability middleware in routes/unifi/index.ts), get_unifi_status (canManagePartnerWidePolicies in its handler) and the system-context sync worker',
 
   // --- catalog/accounting data on their own permission sets (precedent:
   //     routes/softwareInstallMethods.ts + routes/accounting/index.ts above) --

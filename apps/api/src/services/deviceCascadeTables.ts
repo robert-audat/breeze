@@ -137,6 +137,8 @@ export const DEVICE_DETACH_DEVICE_ID_TABLES = [
  */
 const CORE_DEVICE_CASCADE_DELETE_TABLES = [
   'topology_node_bindings',
+  // Learned networks (#12369 W01a): device memberships; also ON DELETE CASCADE from devices.
+  'learned_network_devices',
   'topology_device_presence',
   'topology_device_presence_days',
   'bare_metal_recoveries',
@@ -157,7 +159,11 @@ const CORE_DEVICE_CASCADE_DELETE_TABLES = [
   // Snapshot attestations reference the snapshot, the job and the device.
   'backup_snapshot_attestations',
   'backup_snapshot_id_reservations',
-  'restore_jobs', 'backup_verifications', 'backup_snapshots', 'backup_jobs', 'backup_snapshot_retirements',
+  'restore_jobs', 'backup_verifications', 'backup_snapshots',
+  // #11736: snapshots reference the checkpoint header (ON DELETE RESTRICT), so it goes after backup_snapshots.
+  // Its entries table has no device_id and cascades from the header.
+  'backup_tree_checkpoints',
+  'backup_jobs', 'backup_snapshot_retirements',
   // Application backup & DR
   'sql_instances', 'local_vaults', 'hyperv_vms',
   // Deployment invites (FK device_id → devices.id; no cascade)

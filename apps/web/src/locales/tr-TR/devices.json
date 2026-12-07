@@ -519,7 +519,7 @@
     "sendAWakeOnLanPacket": "Cihazın LAN'ındaki çevrimiçi eş aracı aracılığıyla LAN'da Uyandırma paketi gönderin",
     "power": "Güç",
     "shutdown": "Kapatma",
-    "deviceSettings": "Cihaz Ayarları",
+    "editDetails": "Ayrıntıları düzenle",
     "installHomebrew": "Homebrew'u yükle",
     "restartAgent": "Ajanı yeniden başlat",
     "runVendorUpdates": "Üretici güncellemelerini çalıştır",
@@ -719,7 +719,7 @@
     "remoteTerminal": "Uzak Terminal",
     "runScript": "Komut Dosyasını Çalıştır",
     "reboot": "Yeniden başlat",
-    "settings": "Ayarlar",
+    "editDetails": "Ayrıntıları düzenle",
     "restore": "Geri Yükle",
     "decommission": "Çıkar",
     "permanentlyDelete": "Kalıcı Olarak Sil",
@@ -887,6 +887,7 @@
   "deviceDetailPage": {
     "movedToOrg": "{{hostname}} {{orgName}} kuruluşuna taşındı",
     "failedToFetchDevice": "Cihaz getirilemedi",
+    "refreshAfterEditFailed": "Kaydedildi, ancak bu sayfa yenilenemedi. Değişikliği her yerde görmek için sayfayı yeniden yükleyin.",
     "online": "çevrimiçi",
     "offline": "çevrimdışı",
     "rebootToSafeMode": "Güvenli Modda Yeniden Başlat",
@@ -1010,6 +1011,7 @@
     "endpointProtectionEdr": "Uç Nokta Koruması (EDR)",
     "isolateDevice": "Cihazı izole edin",
     "removeIsolation": "İzolasyonu kaldır",
+    "s1StatusUnknown": "Bu cihaz için SentinelOne izolasyonu kontrol edilemedi",
     "sentineloneThreats": "SentinelOne Tehditleri",
     "loading": "Yükleniyor…",
     "noSentineloneThreatsForThisDevice": "Bu cihaz için SentinelOne tehdidi yok.",
@@ -1027,7 +1029,9 @@
     "cancel": "İptal",
     "isolate": "İzole",
     "managedSecurityAgents": "Yönetilen güvenlik aracıları",
-    "since": "{{date}} tarihinden beri"
+    "since": "{{date}} tarihinden beri",
+    "isolationRequested": "Yalıtım istendi",
+    "isolationRemovalRequested": "Yalıtımın kaldırılması istendi"
   },
   "deviceEffectiveConfigTab": {
     "loadingEffectiveConfiguration": "Etkili yapılandırma yükleniyor...",
@@ -1048,13 +1052,12 @@
     "linkedPolicy": "Bağlantılı politika:",
     "notEnforced": "Zorunlu değil",
     "usingBreezeDefaults": "— Breeze Varsayılanlarını kullanarak",
-    "inheritanceChain": "Miras Zinciri",
-    "policiesAreResolvedUsingClosestWins": "Politikalar, en yakın kazanç önceliği kullanılarak çözümlenir. Daha spesifik atamalar (cihaz düzeyi), daha geniş atamaları (organizasyon düzeyi) geçersiz kılar.",
+    "inheritanceChain": "Öncelik sırası",
     "priority": "Öncelik",
     "level": "Seviye",
     "policy2": "Politika",
     "features": "Özellikler",
-    "inheritedFrom": "Şuradan devralındı: {{name}}",
+    "inheritedFrom": "Dayandığı politika: {{name}}",
     "patchApproval": {
       "label": "onay",
       "byRing": "bağlı güncelleme halkası tarafından belirlenir",
@@ -1064,8 +1067,16 @@
       "extraDestinations": "Yalıtım sırasındaki ek hedefler",
       "invalid": "Bu ilkenin sınırlama ayarları geçerli değil, bu nedenle yalıtımda ek hedef olmadan sabit varsayılanlar kullanılır."
     },
-    "chainResolutionRule": "Önce seviye belirler: Cihaz, Cihaz Grubunu geçer; ardından Site, Kuruluş ve İş Ortağı gelir. Öncelik (düşük sayı kazanır) yalnızca aynı seviyedeki politikalar arasında karar verir. Üstü çizili özellikler daha yakın bir politika tarafından geçersiz kılınmıştır.",
-    "featureOverriddenBy": "{{policy}} tarafından geçersiz kılındı"
+    "featureOverriddenBy": "{{policy}} tarafından geçersiz kılındı",
+    "viaLevel": "{{level}} düzeyinden",
+    "managedByYourMsp": "MSP'niz tarafından yönetiliyor",
+    "precedenceLegend": "Özellik başına en belirgin olan kazanır: Cihaz › Cihaz grubu › Site › Kuruluş › Tüm kuruluşlar. Daha yakın bir politika özelliğin tamamının yerini alır; birleştirme yapılmaz.",
+    "lostClause": "{{features}} için {{winner}} tarafından değiştirildi: {{reason}}.",
+    "lostReasons": {
+      "more_specific_level": "daha belirgin bir düzeyde ayarlanmış",
+      "lower_priority_number": "aynı düzey, daha düşük öncelik numarası",
+      "assigned_earlier": "aynı düzey ve öncelik, daha önce atanmış"
+    }
   },
   "deviceEventLogViewer": {
     "failedToFetchActivities": "Etkinlikler getirilemedi",
@@ -1381,7 +1392,8 @@
     "noGroupsMatchFilter": "Bu filtreyle eşleşen grup yok.",
     "managedByPartner": "Hizmet sağlayıcınız tarafından yönetilir. Üyelik kuralları gösterilmez; kuruluşunuzun cihazlarını görürsünüz.",
     "partnerDynamicType": "Dinamik · Tüm kuruluşlar",
-    "partnerDeleteWarning": "Bu işlem grubu tüm kuruluşlardan kaldırır ve ilke atamalarını siler."
+    "partnerDeleteWarning": "Bu işlem grubu tüm kuruluşlardan kaldırır ve ilke atamalarını siler.",
+    "policyRefusedForGroup": "Hiçbir şey uygulanmadı. {{group}}: {{reason}}"
   },
   "deviceHardwareInventory": {
     "failedToFetchHardwareInventory": "Donanım envanteri getirilemedi",
@@ -1481,6 +1493,11 @@
       "lastKnown": "Son bildirim: {{time}}. Cihaz o zamandan beri bildirimde bulunmadı, bu nedenle bu artık geçerli olmayabilir.",
       "howToFix": "Nasıl düzeltilir",
       "noDetail": "ayrıntı yok"
+    },
+    "plaintextServerConnection": {
+      "title": "Aracı bağlantısı şifrelenmemiş",
+      "message": "Bu aracı, sunucuya düz http:// üzerinden (şifrelenmemiş bir WebSocket) bağlanıyor. Cihaz ile sunucu arasındaki ağ yolunda bulunan herkes, aracının kimlik bilgileri dahil trafiğini okuyabilir ve değiştirebilir. Aracının server_url değerini sunucunun https:// adresiyle değiştirin.",
+      "howToFix": "Nasıl düzeltilir"
     },
     "logShipping": {
       "label": "Günlük gönderimi",
@@ -1611,7 +1628,21 @@
     "customFields": "Özel Alanlar",
     "text2": "*",
     "edit": "Düzenle",
-    "roleNotAssessed": "Rol henüz değerlendirilmedi"
+    "roleNotAssessed": "Rol henüz değerlendirilmedi",
+    "noTags": "Etiket yok",
+    "editTags": "Etiketleri düzenle",
+    "addTag": "Etiket ekle",
+    "removeTag": "{{tag}} etiketini kaldır",
+    "tagsSaved": "Etiketler kaydedildi",
+    "tagsSaveFailed": "Etiketler kaydedilemedi",
+    "purchaseDate": "Satın alma tarihi",
+    "editPurchaseDate": "Satın alma tarihini düzenle",
+    "purchaseDateNotSet": "Ayarlanmadı",
+    "purchaseDateFromVendor": "Üreticiden",
+    "purchaseDateSaved": "Satın alma tarihi kaydedildi",
+    "purchaseDateSaveFailed": "Satın alma tarihi kaydedilemedi",
+    "purchaseDateHelp": "Donanım Yaşam Döngüsü raporu tarafından değiştirme planlaması için kullanılır.",
+    "purchaseDateVendorHint": "Üreticinin sevkiyat tarihinden alındı. Geçersiz kılmak için bir tarih girin."
   },
   "deviceIpHistoryTab": {
     "true": "doğru",
@@ -1837,7 +1868,7 @@
     "reboot": "Yeniden Başlat",
     "sendAWakeOnLanPacket": "Cihazın LAN'ındaki çevrimiçi eş aracı aracılığıyla LAN'da Uyandırma paketi gönderin",
     "wake": "Uyan",
-    "settings": "Ayarlar",
+    "editDetails": "Ayrıntıları düzenle",
     "enterMaintenance": "Bakıma Girin",
     "exitMaintenance": "Bakımdan Çık",
     "restore": "Geri Yükle",
@@ -2492,31 +2523,6 @@
     "scanAlreadyRunning": "Tarama cihazda zaten çalışıyor ve iptal edilemez.",
     "scanAlreadyQueued": "Bu cihaz için zaten kuyrukta bekleyen bir tarama var."
   },
-  "deviceSettingsModal": {
-    "addTagPlaceholder": "Bir etiket ekleyin...",
-    "dangerZone": "Tehlikeli Bölge",
-    "decommissionDevice": "Cihazı Çıkar",
-    "decommissionWarning": "Çıkarma işlemi bu cihazı etkin filonuzdan çıkarır. Geçmiş korunur ve daha sonra geri yükleyebilirsiniz.",
-    "decommissionedDescription": "Bu cihaz çıkarıldı. Geri yükleyebilir veya kalıcı olarak silebilirsiniz.",
-    "decommissionedTitle": "Çıkarılmış Cihaz",
-    "displayName": "Görünen Ad",
-    "errors": {
-      "loadSites": "Siteler yüklenemedi",
-      "saveSettings": "Ayarlar kaydedilemedi",
-      "siteChanged": "Bu cihaz başka biri tarafından taşındı; geçerli sitesini görmek için sayfayı yenileyin"
-    },
-    "hostname": "Ana bilgisayar adı: {{hostname}}",
-    "saved": "Cihaz ayarları kaydedildi",
-    "permanentlyDelete": "Kalıcı Olarak Sil",
-    "restoreDevice": "Cihazı Geri Yükle",
-    "saveChanges": "Değişiklikleri Kaydet",
-    "site": "Sitesi",
-    "tags": "Etiketler",
-    "title": "Cihaz Ayarları",
-    "purchaseDate": "Satın alma tarihi",
-    "purchaseDateHelp": "Donanım Yaşam Döngüsü raporu değiştirmeyi planlamak için kullanır.",
-    "purchaseDateVendorHint": "Üreticinin sevk tarihinden alındı. Üzerine yazmak için bir tarih girin."
-  },
   "deviceSoftwareInventory": {
     "actions": {
       "uninstall": "Kaldır",
@@ -2651,7 +2657,6 @@
     "compactTitle": "Garanti",
     "endDate": "Bitiş Tarihi",
     "error": "Hata: {{error}}",
-    "expires": "Süresi doluyor",
     "lastChecked": "Son kontrol: {{time}}",
     "loadFailed": "Garanti yüklenemedi.",
     "lookupUnavailable": "Bu üretici için garanti araması mevcut değil",
@@ -2692,7 +2697,11 @@
       "import": "İçe aktarıldı",
       "importVendorEarlier": "İçe aktarıldı (üretici daha erken bir bitiş tarihi bildiriyor)",
       "provider": "Üretici API"
-    }
+    },
+    "sectionTitle": "Garanti ve satın alma",
+    "coverage": "Kapsam",
+    "coverageStarts": "Kapsam başlangıcı",
+    "coverageEnds": "Kapsam bitişi"
   },
   "devicesPage": {
     "accessDenied": "Cihazları görüntüleme izniniz yok.",
@@ -3249,7 +3258,7 @@
   },
   "moveDeviceOrgDialog": {
     "title": "Başka bir kuruluşa taşı",
-    "description": "{{hostname}} cihazını {{orgName}} kuruluşundan çıkarır. Geçmişi, biletleri ve ilkeleri onunla birlikte taşınır ve aracı yeni kuruluş altında yeniden bağlanır.",
+    "description": "{{hostname}} cihazını {{orgName}} kuruluşundan çıkarır. Geçmişi ve biletleri onunla birlikte taşınır ve aracı yeni kuruluş altında yeniden bağlanır.",
     "targetOrgLabel": "Hedef kuruluş",
     "targetOrgPlaceholder": "Bir kuruluş seçin",
     "targetSiteLabel": "Hedef konum",
@@ -3261,6 +3270,8 @@
     "currencyMismatchDetail": "{{sourceCurrency}} → {{targetCurrency}}: {{timeEntries}} faturalandırılmamış zaman girişi ve {{parts}} faturalandırılmamış parça, taşımadan sonra orijinal para birimini korur.",
     "currencyMismatchAccept": "Anladım — cihazı taşı ve bu satırları orijinal para biriminde bırak",
     "currencyMismatchNoPermission": "Bunu kabul etmek için fatura yazma izni gerekir. Önce bir faturalama yöneticisinden açık işi faturalandırmasını veya temizlemesini isteyin.",
+    "policyAssignmentsHeading": "Bu cihazdan kaldırılacak yapılandırma ilkeleri",
+    "policyAssignmentsDetail": "Bu ilkeler doğrudan bu cihaza atanmıştır ve yeni kuruluşta uygulanamaz. Taşıma işlemi bu atamaları kaldırır. İlkelerin kendisi değişmez.",
     "stepUpHeading": "Siz olduğunuzu doğrulayın",
     "stepUpIntro": "Bir cihazı kuruluşlar arasında taşımak ikinci bir faktör gerektirir.",
     "stepUpCodeLabel": "Kimlik doğrulayıcı kodu",
@@ -4474,6 +4485,9 @@
       "agentVersion": "Ajan sürümü",
       "lastSeen": "Son görülme"
     },
+    "lastSeenUnknown": "Bilinmiyor",
+    "healthStale": "Yakın zamanda doğrulanmadı",
+    "stateAsOf": "okunma: {{time}}",
     "health": {
       "healthy": "Sağlıklı",
       "degraded": "Düşük performanslı",
@@ -4542,6 +4556,23 @@
         "submitted": "Devam ediyor",
         "succeeded": "Başarılı",
         "failed": "Başarısız"
+      },
+      "awaitingConfirmation": "Kabul edildi, cihazın onaylaması bekleniyor",
+      "unknownRequester": "Bilinmeyen kullanıcı",
+      "failure": {
+        "vendor_rejected": "Sağlayıcı tarafından reddedildi",
+        "licence": "Şirketin sağlayıcı lisansı bu eylemi kapsamıyor",
+        "api_not_enabled": "Sağlayıcı API anahtarında bu eylemin gerektirdiği API yok",
+        "rate_limited": "Sağlayıcının istek sınırına ulaşıldı; hiçbir şey gönderilmedi",
+        "vendor_auth": "Sağlayıcı API anahtarını reddetti",
+        "audit_unavailable": "Gönderilmedi: denetim günlüğü kullanılamıyordu",
+        "outcome_unknown_reissue_manually": "Sonuç hiç onaylanmadı; yeniden denemeden önce sağlayıcı konsolunu kontrol edin",
+        "not_sent_or_rejected": "Sağlayıcıya göre uygulanmadı",
+        "detached_unsettled": "Şirket eşlemesi bu işlem bitmeden değişti",
+        "vendor_status_timeout": "Sağlayıcı, görevin bittiğini 24 saat içinde onaylamadı; sağlayıcı konsolunu kontrol edin",
+        "vendor_task_failed": "Sağlayıcı görevin başarısız olduğunu bildirdi",
+        "isolation_unconfirmed": "Kabul edildi, ancak cihaz 24 saat içinde onaylamadı. Cihaz yeniden bağlandığında sağlayıcının görevi yine de uygulanabilir; sağlayıcı konsolunu kontrol edin",
+        "unknown": "Eylem tamamlanmadı"
       }
     }
   },
@@ -5084,6 +5115,20 @@
       "retryLater": "Üreticinin aracı daha sonra yeniden denemeyi istedi. Breeze cihazda hiçbir şeyi değiştirmedi.",
       "interrupted": "Çalıştırma bitmeden durdu; genellikle cihaz yeniden başladığı veya ajan durduğu için. Üretici güncellemelerini yeniden çalıştırın."
     },
+    "toolConfigOutcome": {
+      "notManual": "Üretici aracı manuel güncelleme modunda değil",
+      "policyNotManual": "Araç zamanlaması ilkeyle belirlenmiş",
+      "unreadable": "Araç zamanlaması okunamıyor",
+      "policyUnknown": "Üretici aracı tanınmayan bir ilke tarafından yönetiliyor",
+      "toolNotInstalled": "Üretici aracı kurulu değil"
+    },
+    "toolConfigHelp": {
+      "notManual": "Breeze üreticinin aracını başlatmadı, çünkü aracın kendi güncelleme zamanlaması manuel güncellemelere ayarlı değil ve bir cihazda iki zamanlama birden ürün yazılımını güncellememelidir. Cihazda yönetici olarak dcu-cli /configure -scheduleManual komutunu çalıştırın, ardından üretici güncellemelerini yeniden çalıştırın.",
+      "policyNotManual": "Breeze üreticinin aracını başlatmadı, çünkü bir ilke aracın güncelleme zamanlamasını manuel güncellemeler dışında bir değere ayarlıyor. İlkeyi manuel güncellemelere çevirin, ardından üretici güncellemelerini yeniden çalıştırın.",
+      "unreadable": "Breeze üretici aracının güncelleme zamanlamasını kayıt defterinden okuyamadı, bu yüzden aracı başlatmadı. Cihazdaki ajan günlüğünü kontrol edin, ardından üretici güncellemelerini yeniden çalıştırın.",
+      "policyUnknown": "Breeze üreticinin aracını başlatmadı, çünkü bir ilke Dell Command | Update'i Breeze'in yorumlayamadığı bir biçimde yönetiyor; bu yüzden Breeze aracın kendi güncellemelerini zamanlayıp zamanlamadığını anlayamıyor. İlkenin güncelleme zamanlamasını manuel güncellemelere ayarlayın veya ilkeyi kaldırın, ardından üretici güncellemelerini yeniden çalıştırın. Desteklenebilmesi için ilkenin yapısını lütfen Breeze'e de bildirin.",
+      "toolNotInstalled": "Dell Command | Update bu cihazda kurulu değil. Yeni bir kurulum kendi güncellemelerini otomatik olarak zamanladığı için Breeze onu kurmaz. Dell Command | Update'i cihaza kurun, yönetici olarak dcu-cli /configure -scheduleManual komutunu çalıştırarak manuel güncellemelere ayarlayın, ardından üretici güncellemelerini yeniden çalıştırın."
+    },
     "categoriesHeading": "Bu cihazda neler çalıştırılabilir",
     "category": {
       "bios": "BIOS",
@@ -5144,7 +5189,8 @@
       "systemUuid": "sistem UUID’si",
       "serial": "seri numarası ve üretici",
       "hostname": "yalnızca ana bilgisayar adı",
-      "other": "bildirilen tanımlayıcılar"
+      "other": "bildirilen tanımlayıcılar",
+      "tpmEk": "TPM onay anahtarı"
     },
     "evidenceNoticeHint": "Cihazın bildirdiği donanım tanımlayıcıları. Doğrulanmadı.",
     "evidenceNoticeTpm": "Eski kurulumun sahip olduğunu kanıtladığı TPM onay anahtarının aynısı. Bu, aynı fiziksel TPM’yi değil anahtar sürekliliğini kanıtlar; klonlanmış sanal TPM’ler anahtarları paylaşır.",
@@ -5195,8 +5241,70 @@
       "confirm_target_name_required": "Onaylamak için mevcut cihazın adını yazın.",
       "confirm_target_name_mismatch": "Yazılan ad {{hostname}} ile eşleşmiyor.",
       "same_device": "Bir cihaz kendisine yeniden bağlanamaz.",
-      "invalid_target_version": "Mevcut kaydın sürümü eksik. Yeniden bağlamayı tekrar açın."
+      "invalid_target_version": "Mevcut kaydın sürümü eksik. Yeniden bağlamayı tekrar açın.",
+      "evidence_changed": "{{hostname}} için TPM anahtarı kanıtı gösterildiğinden beri değişti. Liste yeniden yüklendi: devam etmek için adı onaylayın."
     },
-    "stepUpHeld": "Doğrulamanız bu yeniden bağlama için hâlâ geçerli."
+    "stepUpHeld": "Doğrulamanız bu yeniden bağlama için hâlâ geçerli.",
+    "evidenceGap": {
+      "sourceKeyChanged": "TPM anahtarı sayılmaz: yeni kurulumda incelemeyi bekleyen bir anahtar değişikliği var.",
+      "sourceKeyNotProvenByInstall": "TPM anahtarı sayılmaz: bu kurulum başlamadan önce kanıtlandı.",
+      "targetKeyChanged": "TPM anahtarı sayılmaz: eski kayıtta incelemeyi bekleyen bir anahtar değişikliği var.",
+      "keysDiffer": "İki kaydın TPM anahtarları farklı.",
+      "keyShared": "TPM anahtarı sayılmaz: iş ortağınızın başka bir cihazında aynı anahtar var (örneğin klonlanmış bir sanal makine)."
+    }
+  },
+  "deviceHeaderFacts": {
+    "ariaLabel": "Cihaz bilgileri",
+    "serial": "Seri numarası",
+    "serialShort": "Seri No",
+    "lanIp": "LAN IP adresi",
+    "warranty": {
+      "active": "Garanti bitişi {{date}}",
+      "expiring": "Garanti {{date}} tarihinde bitiyor",
+      "expired": "Garanti {{date}} tarihinde sona erdi"
+    },
+    "warrantyStatus": "Garanti: {{status}}",
+    "warrantyDetails": "Garanti ayrıntıları",
+    "manageContacts": "Kişileri yönet",
+    "more": "{{count}} tane daha",
+    "showLess": "Daha az göster",
+    "call": "{{name}} kişisini ara",
+    "loadFailed": "Bazı ayrıntılar yüklenemedi"
+  },
+  "deviceAssetRecord": {
+    "title": "Varlık kaydı",
+    "description": "Kime ulaşılacağı, nerede durduğu ve ücretini kimin ödediği."
+  },
+  "tpmKeyPanel": {
+    "title": "TPM anahtarı",
+    "loading": "TPM anahtarı durumu yükleniyor…",
+    "loadError": "TPM anahtarı durumu yüklenemedi.",
+    "attested": "Referans anahtar kaydedildi. Son kanıt: {{time}}.",
+    "noTpm": "Cihaz TPM olmadığını bildiriyor.",
+    "notAttested": "Henüz kayıtlı bir TPM referans anahtarı yok.",
+    "explainer": "Cihazın kanıtladığı ilk TPM onay anahtarı referansı olur. Aynı anahtarı kanıtlayan bir yeniden kurulum, adı yazılmadan yeniden bağlanabilir. Bu, gerçek bir TPM’yi değil anahtar sürekliliğini gösterir.",
+    "mismatch": "Cihaz {{time}} tarihinde farklı bir TPM anahtarı kanıtladı. İnceleme için bekletiliyor.",
+    "mismatchHelp": "Siz karar verene kadar bu cihazın TPM anahtarı yeniden bağlama kanıtı sayılmaz. TPM bilerek değiştirildiyse veya sıfırlandıysa kabul edin; aksi halde mevcut anahtarı koruyun.",
+    "accept": "Yeni anahtarı kabul et",
+    "acceptStepUp": "Onayla ve kabul et",
+    "dismiss": "Mevcut anahtarı koru",
+    "working": "İşleniyor…",
+    "stepUpCodeLabel": "Kimlik doğrulayıcı kodu",
+    "stepUpPasskeyNote": "Yeni anahtarı kabul etmek için geçiş anahtarınızla onaylayın.",
+    "noStepUpFactor": "Kabul etmek için hesabınızda bir geçiş anahtarı veya kimlik doğrulayıcı uygulaması olmalı.",
+    "stepUpRetry": "Bu doğrulamanın süresi doldu veya artık eşleşmiyor. Yeniden deneyin.",
+    "genericError": "TPM anahtarı değişikliği incelenemedi. Yeniden deneyin.",
+    "acceptedToast": "Yeni TPM anahtarı kabul edildi",
+    "dismissedToast": "TPM anahtarı değişikliği yok sayıldı",
+    "refusals": {
+      "mismatch_changed": "TPM anahtarı durumu gösterildiğinden beri değişti. Yeniden yüklendi.",
+      "reattach_in_progress": "Bu cihaz açık bir yeniden bağlama işleminde. Önce tamamlayın veya iptal edin.",
+      "org_draining": "Cihazın kuruluşu etkin değil.",
+      "permission_denied": "TPM anahtarı değişikliğini incelemek için cihazları düzenleme ve silme izni gerekir.",
+      "org_access_denied": "Bu cihazın kuruluşuna erişiminiz yok.",
+      "MFA_REQUIRED": "TPM anahtarı değişikliğini incelemek için hesabınızda iki faktörlü kimlik doğrulamayı açın.",
+      "device_not_found": "Cihaz bulunamadı veya TPM anahtarını inceleyemezsiniz."
+    },
+    "reviewNeedsAccess": "Cihazları düzenleme ve silme izni olan bir iş ortağı kullanıcısı bunu inceleyebilir."
   }
 }

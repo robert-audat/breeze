@@ -256,9 +256,9 @@ while IFS= read -r path; do
     # in ci-area-gating.test.mjs (which walks agent/**/*.go too) proves the other
     # five areas read nothing under agent/.
     # The Go files the helper's Rust tests read (envelope.rs -> message.go,
-    # chat.rs -> chat.go) and its vitest identity-pin test (installIdentityPin.test.ts
+    # chat.rs -> chat.go, client.rs -> helperlog.go) and its vitest identity-pin test (installIdentityPin.test.ts
     # -> install_windows.go, broker.go); ci-area-gating re-derives this list. They also set rust.
-    agent/internal/ipc/chat.go|agent/internal/ipc/message.go|\
+    agent/internal/ipc/chat.go|agent/internal/ipc/message.go|agent/internal/ipc/helperlog.go|\
     agent/internal/helper/install_windows.go|agent/internal/sessionbroker/broker.go) api=true; agent_code=true; rust=true ;;
     agent/*) api=true; agent_code=true ;;
     *) all_areas; agent_code=true ;;
@@ -282,12 +282,14 @@ while IFS= read -r path; do
     .github/workflows/ci.yml|.github/scripts/classify-pr-paths.sh|.github/scripts/qemu-gate-paths.txt) agent=true ;;
     agent/*) qemu_gate_hit "${path}" && agent=true ;;
   esac
-  # Go readers: wire/limits_test.go, websocket/server_error_frame_test.go,
-  # macosuninstall/script_test.go and tools/agentsim/sim/budget_contract_test.go.
+  # Go readers: wire/limits_test.go, wire/critical_result_limits_test.go,
+  # websocket/server_error_frame_test.go, macosuninstall/script_test.go and
+  # tools/agentsim/sim/budget_contract_test.go.
   # Kept separate from the app-area cases: uninstall.sh must still set both web
   # and api as well as the agent area.
   case "${path}" in
     apps/api/src/routes/agents/schemas.ts|\
+    apps/api/src/services/agentCommandResultValidation.ts|\
     apps/api/src/routes/agentWs.ts|\
     apps/web/public/scripts/uninstall.sh|\
     apps/api/src/__tests__/integration/agentHotPathQueryBudget.integration.test.ts) agent_code=true ;;

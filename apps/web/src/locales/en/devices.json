@@ -519,7 +519,7 @@
     "sendAWakeOnLanPacket": "Send a Wake-on-LAN packet via an online peer agent on the device's LAN",
     "power": "Power",
     "shutdown": "Shutdown",
-    "deviceSettings": "Device Settings",
+    "editDetails": "Edit details",
     "installHomebrew": "Install Homebrew",
     "restartAgent": "Restart agent",
     "runVendorUpdates": "Run vendor updates",
@@ -719,7 +719,7 @@
     "remoteTerminal": "Remote Terminal",
     "runScript": "Run Script",
     "reboot": "Reboot",
-    "settings": "Settings",
+    "editDetails": "Edit details",
     "restore": "Restore",
     "decommission": "Remove",
     "permanentlyDelete": "Delete permanently",
@@ -886,6 +886,7 @@
   },
   "deviceDetailPage": {
     "failedToFetchDevice": "Failed to fetch device",
+    "refreshAfterEditFailed": "Saved, but this page couldn't refresh. Reload to see the change everywhere.",
     "movedToOrg": "{{hostname}} moved to {{orgName}}",
     "online": "online",
     "offline": "offline",
@@ -1010,6 +1011,7 @@
     "endpointProtectionEdr": "Endpoint Protection (EDR)",
     "isolateDevice": "Isolate device",
     "removeIsolation": "Remove isolation",
+    "s1StatusUnknown": "Could not check SentinelOne isolation for this device",
     "sentineloneThreats": "SentinelOne Threats",
     "loading": "Loading…",
     "noSentineloneThreatsForThisDevice": "No SentinelOne threats for this device.",
@@ -1027,7 +1029,9 @@
     "cancel": "Cancel",
     "isolate": "Isolate",
     "managedSecurityAgents": "Managed security agents",
-    "since": "Since {{date}}"
+    "since": "Since {{date}}",
+    "isolationRequested": "Isolation requested",
+    "isolationRemovalRequested": "Isolation removal requested"
   },
   "deviceEffectiveConfigTab": {
     "loadingEffectiveConfiguration": "Loading effective configuration...",
@@ -1046,11 +1050,10 @@
     "refresh": "Refresh",
     "from": "From:",
     "linkedPolicy": "Linked policy:",
-    "inheritedFrom": "Inherited from {{name}}",
+    "inheritedFrom": "Based on {{name}}",
     "notEnforced": "Not enforced",
     "usingBreezeDefaults": "— using Breeze Defaults",
-    "inheritanceChain": "Inheritance Chain",
-    "policiesAreResolvedUsingClosestWins": "Policies are resolved using closest-wins priority. More specific assignments (device level) override broader ones (organization level).",
+    "inheritanceChain": "Precedence",
     "priority": "Priority",
     "level": "Level",
     "policy2": "Policy",
@@ -1064,8 +1067,16 @@
       "extraDestinations": "Extra destinations while isolated",
       "invalid": "This policy’s containment settings are not valid, so isolation uses the fixed defaults with no extra destinations."
     },
-    "chainResolutionRule": "Level decides first: Device beats Device Group, then Site, Organization, and Partner. Priority (lower number wins) only breaks ties between policies at the same level. Struck-through features were overridden by a closer policy.",
-    "featureOverriddenBy": "Overridden by {{policy}}"
+    "featureOverriddenBy": "Overridden by {{policy}}",
+    "viaLevel": "via {{level}}",
+    "managedByYourMsp": "Managed by your MSP",
+    "precedenceLegend": "Most specific wins, per feature: Device › Device group › Site › Organization › All organizations. A closer policy replaces the whole feature; it does not merge.",
+    "lostClause": "Replaced for {{features}} by {{winner}}: {{reason}}.",
+    "lostReasons": {
+      "more_specific_level": "it is set at a more specific level",
+      "lower_priority_number": "same level, lower priority number",
+      "assigned_earlier": "same level and priority, assigned earlier"
+    }
   },
   "deviceEventLogViewer": {
     "failedToFetchActivities": "Failed to fetch activities",
@@ -1381,7 +1392,8 @@
     "noGroupsMatchFilter": "No groups match this filter.",
     "managedByPartner": "Managed by your service provider. Membership rules are not shown; you see the devices from your organization.",
     "partnerDynamicType": "Dynamic · All orgs",
-    "partnerDeleteWarning": "This removes the group from every organization and deletes its policy assignments."
+    "partnerDeleteWarning": "This removes the group from every organization and deletes its policy assignments.",
+    "policyRefusedForGroup": "Nothing was applied. {{group}}: {{reason}}"
   },
   "deviceHardwareInventory": {
     "failedToFetchHardwareInventory": "Failed to fetch hardware inventory",
@@ -1481,6 +1493,11 @@
       "lastKnown": "Last reported {{time}}. The device has not reported since, so this may no longer apply.",
       "howToFix": "How to fix",
       "noDetail": "no detail"
+    },
+    "plaintextServerConnection": {
+      "title": "Agent connection is not encrypted",
+      "message": "This agent connects to the server over plain http:// (an unencrypted WebSocket). Anyone on the network path between the device and the server can read and change its traffic, including the agent's credentials. Change the agent's server_url to the server's https:// address.",
+      "howToFix": "How to fix"
     },
     "logShipping": {
       "label": "Log shipping",
@@ -1611,7 +1628,21 @@
     "customFields": "Custom Fields",
     "text2": "*",
     "edit": "Edit",
-    "roleNotAssessed": "Role not assessed yet"
+    "roleNotAssessed": "Role not assessed yet",
+    "noTags": "No tags",
+    "editTags": "Edit tags",
+    "addTag": "Add a tag",
+    "removeTag": "Remove tag {{tag}}",
+    "tagsSaved": "Tags saved",
+    "tagsSaveFailed": "Failed to save tags",
+    "purchaseDate": "Purchase date",
+    "editPurchaseDate": "Edit purchase date",
+    "purchaseDateNotSet": "Not set",
+    "purchaseDateFromVendor": "From manufacturer",
+    "purchaseDateSaved": "Purchase date saved",
+    "purchaseDateSaveFailed": "Failed to save purchase date",
+    "purchaseDateHelp": "Used by the Hardware Lifecycle report to plan replacement.",
+    "purchaseDateVendorHint": "Set from the manufacturer’s ship date. Enter a date to override it."
   },
   "deviceIpHistoryTab": {
     "true": "true",
@@ -1837,7 +1868,7 @@
     "reboot": "Reboot",
     "sendAWakeOnLanPacket": "Send a Wake-on-LAN packet via an online peer agent on the device's LAN",
     "wake": "Wake",
-    "settings": "Settings",
+    "editDetails": "Edit details",
     "enterMaintenance": "Enter Maintenance",
     "exitMaintenance": "Exit Maintenance",
     "restore": "Restore",
@@ -2492,31 +2523,6 @@
     "scanAlreadyRunning": "The scan is already running on the device and cannot be cancelled.",
     "scanAlreadyQueued": "A scan is already queued for this device."
   },
-  "deviceSettingsModal": {
-    "addTagPlaceholder": "Add a tag...",
-    "dangerZone": "Danger Zone",
-    "decommissionDevice": "Remove Device",
-    "decommissionWarning": "Removing takes this device out of your active fleet. History is kept and you can restore it later.",
-    "decommissionedDescription": "This device has been removed. You can restore it or delete it permanently.",
-    "decommissionedTitle": "Removed Device",
-    "displayName": "Display Name",
-    "errors": {
-      "loadSites": "Failed to load sites",
-      "saveSettings": "Failed to save settings",
-      "siteChanged": "This device was moved by someone else — reload to see its current site"
-    },
-    "hostname": "Hostname: {{hostname}}",
-    "saved": "Device settings saved",
-    "permanentlyDelete": "Delete permanently",
-    "restoreDevice": "Restore Device",
-    "saveChanges": "Save Changes",
-    "site": "Site",
-    "tags": "Tags",
-    "title": "Device Settings",
-    "purchaseDate": "Purchase date",
-    "purchaseDateHelp": "Used by the Hardware Lifecycle report to plan replacement.",
-    "purchaseDateVendorHint": "Set from the manufacturer’s ship date. Enter a date to override it."
-  },
   "deviceSoftwareInventory": {
     "actions": {
       "uninstall": "Uninstall",
@@ -2651,7 +2657,6 @@
     "compactTitle": "Warranty",
     "endDate": "End Date",
     "error": "Error: {{error}}",
-    "expires": "Expires",
     "lastChecked": "Last checked: {{time}}",
     "loadFailed": "Couldn't load warranty.",
     "lookupUnavailable": "Warranty lookup not available for this manufacturer",
@@ -2692,7 +2697,11 @@
       "import": "Imported",
       "importVendorEarlier": "Imported (vendor reports earlier end date)",
       "provider": "Vendor API"
-    }
+    },
+    "sectionTitle": "Warranty & purchase",
+    "coverage": "Coverage",
+    "coverageStarts": "Coverage starts",
+    "coverageEnds": "Coverage ends"
   },
   "devicesPage": {
     "accessDenied": "You don't have permission to view devices.",
@@ -3249,7 +3258,7 @@
   },
   "moveDeviceOrgDialog": {
     "title": "Move to another organization",
-    "description": "Moves {{hostname}} out of {{orgName}}. Its history, tickets and policies move with it, and the agent reconnects under the new organization.",
+    "description": "Moves {{hostname}} out of {{orgName}}. Its history and tickets move with it, and the agent reconnects under the new organization.",
     "targetOrgLabel": "Target organization",
     "targetOrgPlaceholder": "Choose an organization",
     "targetSiteLabel": "Target site",
@@ -3261,6 +3270,8 @@
     "currencyMismatchDetail": "{{sourceCurrency}} → {{targetCurrency}}: {{timeEntries}} unbilled time entries and {{parts}} unbilled parts keep their original currency after the move.",
     "currencyMismatchAccept": "I understand — move the device and keep those rows in their original currency",
     "currencyMismatchNoPermission": "Accepting this needs invoice write permission. Ask a billing administrator to bill or clear the open work first.",
+    "policyAssignmentsHeading": "Configuration policies removed from this device",
+    "policyAssignmentsDetail": "These policies are assigned directly to this device and cannot apply in the new organization. The move removes the assignments. The policies themselves are not changed.",
     "stepUpHeading": "Confirm it's you",
     "stepUpIntro": "Moving a device between organizations requires a second factor.",
     "stepUpCodeLabel": "Authenticator code",
@@ -4474,6 +4485,9 @@
       "agentVersion": "Agent version",
       "lastSeen": "Last seen"
     },
+    "lastSeenUnknown": "Unknown",
+    "healthStale": "Not recently verified",
+    "stateAsOf": "as of {{time}}",
     "health": {
       "healthy": "Healthy",
       "degraded": "Degraded",
@@ -4542,6 +4556,23 @@
         "submitted": "In progress",
         "succeeded": "Succeeded",
         "failed": "Failed"
+      },
+      "awaitingConfirmation": "Accepted, waiting for the device to confirm",
+      "unknownRequester": "Unknown user",
+      "failure": {
+        "vendor_rejected": "Rejected by the vendor",
+        "licence": "The company's vendor licence does not include this action",
+        "api_not_enabled": "The vendor API key lacks the API this action needs",
+        "rate_limited": "The vendor request limit was reached; nothing was sent",
+        "vendor_auth": "The vendor rejected the API key",
+        "audit_unavailable": "Not sent: the audit log was unavailable",
+        "outcome_unknown_reissue_manually": "The outcome was never confirmed; check the vendor console before trying again",
+        "not_sent_or_rejected": "The vendor shows it was not applied",
+        "detached_unsettled": "The company mapping changed before this finished",
+        "vendor_status_timeout": "The vendor did not confirm the task finished within 24 hours; check the vendor console",
+        "vendor_task_failed": "The vendor reported that the task failed",
+        "isolation_unconfirmed": "Accepted, but the device did not confirm it within 24 hours. The vendor's task may still apply when the device reconnects; check the vendor console",
+        "unknown": "The action did not complete"
       }
     }
   },
@@ -5084,6 +5115,20 @@
       "retryLater": "The vendor's tool asked to try again later. Breeze did not change anything on the device.",
       "interrupted": "The run stopped before it finished, usually because the device restarted or the agent stopped. Run vendor updates again."
     },
+    "toolConfigOutcome": {
+      "notManual": "Vendor tool not in manual-updates mode",
+      "policyNotManual": "Vendor tool schedule set by policy",
+      "unreadable": "Vendor tool schedule unreadable",
+      "policyUnknown": "Vendor tool managed by an unrecognised policy",
+      "toolNotInstalled": "Vendor tool not installed"
+    },
+    "toolConfigHelp": {
+      "notManual": "Breeze did not start the vendor's tool because the tool's own update schedule is not set to manual updates, and two schedules must not update firmware on one device. On the device, run dcu-cli /configure -scheduleManual as an administrator, then run vendor updates again.",
+      "policyNotManual": "Breeze did not start the vendor's tool because a policy sets the tool's update schedule to something other than manual updates. Change the policy to manual updates, then run vendor updates again.",
+      "unreadable": "Breeze could not read the vendor tool's update schedule from the registry, so it did not start the tool. Check the agent log on the device, then run vendor updates again.",
+      "policyUnknown": "Breeze did not start the vendor's tool because a policy manages Dell Command | Update in a way Breeze cannot interpret, so Breeze cannot tell whether the tool schedules its own updates. Set the policy's update schedule to manual updates, or remove the policy, then run vendor updates again. Please also report the policy's layout to Breeze so it can be supported.",
+      "toolNotInstalled": "Dell Command | Update is not installed on this device. Breeze does not install it, because a new install schedules its own updates automatically. Install Dell Command | Update on the device, set it to manual updates by running dcu-cli /configure -scheduleManual as an administrator, then run vendor updates again."
+    },
     "categoriesHeading": "What can run on this device",
     "category": {
       "bios": "BIOS",
@@ -5144,7 +5189,8 @@
       "systemUuid": "system UUID",
       "serial": "serial number and manufacturer",
       "hostname": "hostname only",
-      "other": "reported identifiers"
+      "other": "reported identifiers",
+      "tpmEk": "TPM endorsement key"
     },
     "evidenceNoticeHint": "Hardware identifiers reported by the device. Not verified.",
     "evidenceNoticeTpm": "Same TPM endorsement key the old install proved possession of. This proves key continuity, not the same physical TPM; cloned virtual TPMs share keys.",
@@ -5195,8 +5241,70 @@
       "confirm_target_name_required": "Type the existing device’s name to confirm.",
       "confirm_target_name_mismatch": "The name typed does not match {{hostname}}.",
       "same_device": "A device cannot be reattached onto itself.",
-      "invalid_target_version": "The existing record’s version is missing. Open the reattach again."
+      "invalid_target_version": "The existing record’s version is missing. Open the reattach again.",
+      "evidence_changed": "The TPM key evidence for {{hostname}} changed since it was shown. The list was reloaded: confirm the name to continue."
     },
-    "stepUpHeld": "Your verification is still valid for this reattach."
+    "stepUpHeld": "Your verification is still valid for this reattach.",
+    "evidenceGap": {
+      "sourceKeyChanged": "The TPM key does not count: the new install holds a key change waiting for review.",
+      "sourceKeyNotProvenByInstall": "The TPM key does not count: it was proven before this install started.",
+      "targetKeyChanged": "The TPM key does not count: the old record holds a key change waiting for review.",
+      "keysDiffer": "The two records have different TPM keys.",
+      "keyShared": "The TPM key does not count: another device of your partner has the same key (a cloned virtual machine, for example)."
+    }
+  },
+  "deviceHeaderFacts": {
+    "ariaLabel": "Device facts",
+    "serial": "Serial number",
+    "serialShort": "SN",
+    "lanIp": "LAN IP",
+    "warranty": {
+      "active": "Warranty to {{date}}",
+      "expiring": "Warranty ends {{date}}",
+      "expired": "Warranty expired {{date}}"
+    },
+    "warrantyStatus": "Warranty: {{status}}",
+    "warrantyDetails": "Warranty details",
+    "manageContacts": "Manage contacts",
+    "more": "{{count}} more",
+    "showLess": "Show less",
+    "call": "Call {{name}}",
+    "loadFailed": "Some details didn't load"
+  },
+  "deviceAssetRecord": {
+    "title": "Asset record",
+    "description": "Who to contact, where it sits, and who pays for it."
+  },
+  "tpmKeyPanel": {
+    "title": "TPM key",
+    "loading": "Loading the TPM key state…",
+    "loadError": "The TPM key state could not be loaded.",
+    "attested": "Key baseline recorded. Last proven {{time}}.",
+    "noTpm": "The device reports no TPM.",
+    "notAttested": "No TPM key baseline recorded yet.",
+    "explainer": "The first TPM endorsement key the device proves becomes its baseline. A reinstall that proves the same key can be reattached without typing its name. This shows key continuity, not a genuine TPM.",
+    "mismatch": "The device proved a different TPM key on {{time}}. It is held for review.",
+    "mismatchHelp": "Until you decide, this device's TPM key does not count as reattach evidence. Accept it if the TPM was replaced or reset on purpose; otherwise keep the current key.",
+    "accept": "Accept the new key",
+    "acceptStepUp": "Confirm and accept",
+    "dismiss": "Keep the current key",
+    "working": "Working…",
+    "stepUpCodeLabel": "Authenticator code",
+    "stepUpPasskeyNote": "Confirm with your passkey to accept the new key.",
+    "noStepUpFactor": "Accepting needs a passkey or an authenticator app on your account.",
+    "stepUpRetry": "That verification expired or no longer matches. Try again.",
+    "genericError": "The TPM key change could not be reviewed. Try again.",
+    "acceptedToast": "New TPM key accepted",
+    "dismissedToast": "Held TPM key change dismissed",
+    "refusals": {
+      "mismatch_changed": "The TPM key state changed since it was shown. It has been reloaded.",
+      "reattach_in_progress": "This device is in an open reattach. Finish or cancel it first.",
+      "org_draining": "The device's organization is not active.",
+      "permission_denied": "Reviewing a TPM key change needs permission to edit and delete devices.",
+      "org_access_denied": "You do not have access to this device's organization.",
+      "MFA_REQUIRED": "Turn on two-factor authentication for your account to review a TPM key change.",
+      "device_not_found": "The device was not found, or you cannot review its TPM key."
+    },
+    "reviewNeedsAccess": "A partner user who can edit and delete devices can review it."
   }
 }
