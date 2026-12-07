@@ -465,7 +465,7 @@ const BINDINGS: readonly Binding[] = [
   { tool: 'manage_software_catalog', action: 'add_version', routeFile: 'software.ts', method: 'post', path: '/catalog/:id/versions', toolOnly: { extra: [], reason: 'No pre/post-install scripts; built-in and integration items refused; Refused to site- and device-restricted sessions, and never modifies an existing partner-wide item (W12-D10/D11).' } },
   { tool: 'manage_software_catalog', action: 'update_version', routeFile: 'software.ts', method: 'patch', path: '/catalog/:id/versions/:versionId', toolOnly: { extra: [], reason: 'A version carrying a pre/post-install script is refused (REST requires devices:execute there); Refused to site- and device-restricted sessions, and never modifies an existing partner-wide item (W12-D10/D11).' } },
   { tool: 'manage_software_catalog', action: 'promote_version', routeFile: 'software.ts', method: 'post', path: '/catalog/:id/versions/:versionId/promote', toolOnly: { extra: [], reason: 'Refused to site- and device-restricted sessions, and never modifies an existing partner-wide item (W12-D10/D11).' } },
-  { tool: 'manage_software_catalog', action: 'add_install_method', routeFile: 'softwareInstallMethods.ts', method: 'post', path: '/catalog/:id/install-methods', toolOnly: { extra: [], reason: 'Partner-wide parents need canManagePartnerWidePolicies and are refused anyway (W12-D10); REST does not gate them (quorum QW2).' } },
+  { tool: 'manage_software_catalog', action: 'add_install_method', routeFile: 'softwareInstallMethods.ts', method: 'post', path: '/catalog/:id/install-methods', toolOnly: { extra: [], reason: 'Refused to site- and device-restricted sessions, and never modifies an existing partner-wide item (W12-D10/D11); the route applies the package routes\' ownership check (authorizeCatalogItemWrite, canManagePartnerWidePolicies for partner-wide parents).' } },
   { tool: 'manage_software_catalog', action: 'update_install_method', routeFile: 'softwareInstallMethods.ts', method: 'patch', path: '/catalog/:id/install-methods/:methodId', toolOnly: { extra: [], reason: 'Built-in and integration items refused (REST checks only on POST); Refused to site- and device-restricted sessions, and never modifies an existing partner-wide item (W12-D10/D11).' } },
   { tool: 'manage_software_catalog', action: 'delete_install_method', routeFile: 'softwareInstallMethods.ts', method: 'delete', path: '/catalog/:id/install-methods/:methodId', toolOnly: { extra: [], reason: 'Refused to site- and device-restricted sessions, and never modifies an existing partner-wide item (W12-D10/D11).' } },
   { tool: 'manage_software_catalog', action: 'import_package', routeFile: 'softwareInstallMethods.ts', method: 'post', path: '/catalog/import-package', toolOnly: { extra: [], reason: 'Refused to site- and device-restricted sessions.' } },
@@ -759,6 +759,13 @@ const BINDINGS: readonly Binding[] = [
   { tool: 'manage_peripheral_policies', action: 'create', routeFile: 'peripheralControl.ts', method: 'post', path: '/policies' },
 
   { tool: 'manage_automations', action: 'run', routeFile: 'automations.ts', method: 'post', path: '/:id/run' },
+
+  // Flows completion W01b (#12435, Decisions P8 and P20): the flow authoring
+  // tools bind to their REST twins. flows.ts gates the whole router on
+  // automations:read, so POST / and PUT /:id require read AND write.
+  { tool: 'draft_flow', routeFile: 'flows.ts', method: 'post', path: '/' },
+  { tool: 'draft_flow', routeFile: 'flows.ts', method: 'put', path: '/:id' },
+  { tool: 'validate_flow', routeFile: 'flows.ts', method: 'post', path: '/validate' },
 
   { tool: 'manage_configuration_policy', action: 'create', routeFile: 'configurationPolicies/crud.ts', method: 'post', path: '/' },
 

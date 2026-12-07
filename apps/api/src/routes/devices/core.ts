@@ -123,6 +123,7 @@ import { deriveLogShipping } from '../../services/logShippingHealth';
 import { logsNotArriving as checkLogsNotArriving } from '../../services/logsNotArriving';
 import { deriveWatchdogInstallBanner } from '../../services/watchdogInstallHealth';
 import { deriveControlPlaneBlockListView, deriveControlPlaneBlockNotice } from '../../services/controlPlaneBlockHealth';
+import { readPlaintextServerConnection, type PlaintextServerConnectionNotice } from '../../services/agentHealthObservations';
 import { readPromptHostObservation } from '../../services/promptHostObservation';
 import { DEVICE_HARDWARE_READ_COLUMNS } from '../../services/deviceHardwareColumns';
 
@@ -251,11 +252,15 @@ const CORE_DEVICE_ORG_DENORMALIZED_TABLES = [
   // CORE_DEVICE_ORG_MOVE_DELETE_TABLES (its (incident_id, org_id) names a source-org incident), and
   // breeze_network_isolation_device_moved (BEFORE UPDATE OF org_id on devices) deletes resolved history first.
   'device_network_isolations',
+  // Learned networks (#12369 W01a): listed for the coverage contract, but never restamped. The BEFORE UPDATE OF
+  // org_id trigger breeze_learned_networks_device_moved deletes the device's rows on a cross-org move, and it is in
+  // CORE_DEVICE_ORG_MOVE_DELETE_TABLES, which the restamp loop skips.
+  'learned_network_devices',
   'agent_health_observations', 'agent_logs', 'ai_screenshots', 'ai_sessions', 'alerts', 'asset_checkouts', 'asset_physical_placements',
   'audit_baseline_results', 'audit_policy_states',
   'automation_action_results', 'automation_run_device_results',
   'backup_chains', 'backup_jobs', 'backup_restore_authorizations', 'backup_sla_events', 'backup_snapshot_attestations', 'backup_snapshot_id_reservations',
-  'backup_snapshot_retirements', 'backup_snapshots', 'backup_storage_session_uploads', 'backup_storage_sessions',
+  'backup_snapshot_retirements', 'backup_snapshots', 'backup_storage_session_uploads', 'backup_storage_sessions', 'backup_tree_checkpoints',
   'backup_verifications', 'bare_metal_recoveries',
   'brain_device_context', 'browser_extensions', 'browser_policy_violations',
   'capacity_predictions',
@@ -414,6 +419,16 @@ export const CORE_DEVICE_ORG_MOVE_DELETE_TABLES: readonly string[] = [
   // an episode is unresolved or a release tombstone is unconfirmed (the app-level refusal is W1c); audit_logs
   // keep the record. This loop is the fallback.
   'device_network_isolations',
+  // Learned networks (#12369 W01a): (gateway_id, org_id) names a SOURCE-org fingerprint, so a restamp would 23503;
+  // the next attachment report rebuilds the memberships in the target org. The BEFORE UPDATE OF org_id trigger
+  // breeze_learned_networks_device_moved deletes them first; this loop is the fallback.
+  'learned_network_devices',
+  // #11736: (config_id, org_id) names a SOURCE-org backup config, so a restamp would 23503; the device's moved
+  // snapshots re-hydrate and build a new checkpoint in the target org. The header is excluded from
+  // breeze_device_child_orgid_tables(), so the database never restamps it. The AFTER UPDATE OF org_id trigger
+  // breeze_device_moved_backup_tree_checkpoints deletes it once the devices UPDATE's database cascade has
+  // restamped backup_snapshots (whose tenancy reset clears every pointer to it), so this loop is the fallback.
+  'backup_tree_checkpoints',
 ];
 
 export function getDeviceOrgMoveDeleteTables(): readonly string[] {
@@ -1570,6 +1585,22 @@ coreRoutes.get(
       }
     }
 
+    // #12729 — the agent's own report that it reaches the server over plain
+    // http:// / ws:// to a non-loopback host (its server_connection health
+    // component). Read after the chokepoint above; observational, so a failure
+    // degrades to null, and the savepoint keeps a Postgres error from aborting
+    // the request transaction.
+    let plaintextServerConnection: PlaintextServerConnectionNotice | null = null;
+    try {
+      plaintextServerConnection = await withDbTransaction(() => readPlaintextServerConnection({
+        id: device.id,
+        orgId: device.orgId,
+      }));
+    } catch (err) {
+      captureException(err, c);
+      console.error(`[DeviceDetail] Failed to read server connection health for ${deviceId}:`, err);
+    }
+
     let hasRemoteAccessLauncher = false;
     let remoteAccessLaunchSkipReason: RemoteAccessLaunchSkipReason | 'config_error' | null = null;
     // #10922: the tools the Connect menu may offer for this device, and the one
@@ -1628,6 +1659,7 @@ coreRoutes.get(
       // #8868 — derived notice only (clamped times, no server bookkeeping);
       // the raw control_plane_block* columns are not in PUBLIC_DEVICE_FIELDS.
       controlPlaneBlock: deriveControlPlaneBlockNotice(device, new Date()),
+      plaintextServerConnection,
       promptHost,
       wakeAvailability,
       hardware: hardware || null,

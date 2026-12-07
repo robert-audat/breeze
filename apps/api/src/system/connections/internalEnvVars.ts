@@ -66,6 +66,7 @@ export const INTERNAL_ENV_VARS: Readonly<Record<string, string>> = {
   AI_TRANSCRIPT_SWEEPER_ENABLED: 'job toggle',
   AI_TRANSCRIPT_SWEEPER_GRACE_HOURS: 'transcript sweep grace window',
   AI_TOOL_SEARCH: 'AI chat tool-search override (auto/on/off)',
+  AI_TOOL_EXAMPLES: 'AI tool input-examples bridge (auto/off); accepted, no effect until W03',
   AI_TOOL_INDEX: 'AI chat system-prompt tool index (lazy/full)',
   // ALERT_*
   ALERT_RETENTION_BATCH_SIZE: 'retention sweep batch knob',
@@ -115,6 +116,8 @@ export const INTERNAL_ENV_VARS: Readonly<Record<string, string>> = {
   BACKUP_GC_MANIFESTLESS_PREFIX_MAX_AGE_MS: 'timing knob',
   BACKUP_GC_MAX_DELETES_PER_RUN: 'worker throughput knob',
   BACKUP_GC_ORPHAN_MANIFEST_MAX_AGE_MS: 'timing knob',
+  BACKUP_INDEX_DELTA_PUBLISH: 'snapshot file index format rollout switch: off (default) | canary | on',
+  BACKUP_INDEX_DELTA_PUBLISH_ORG_IDS: 'comma-separated org UUIDs that publish the delta index format when BACKUP_INDEX_DELTA_PUBLISH=canary',
   BACKUP_LOCAL_ROOT: 'filesystem path (operator root for API-side local backup storage)',
   BACKUP_PUBLISH_MARGIN_MS: 'timing knob',
   BACKUP_RESTORE_PIN_LINGER_MS: 'timing knob',
@@ -146,6 +149,7 @@ export const INTERNAL_ENV_VARS: Readonly<Record<string, string>> = {
   BREEZE_INTEGRATION_ALLOW_LEDGER_DRIFT: 'test harness (testUtils)',
   BREEZE_INTEGRATION_LOCK_NOWAIT: 'test harness (testUtils)',
   BREEZE_LEGACY_ALERTING_SWEEP: 'boot sweep opt-out (legacy alerting retirement)',
+  BREEZE_BROWSER_DESKTOP_ENABLED: 'browser remote desktop rollout flag (#9557, removed after the lab leg)',
   BREEZE_OEM_UPDATES_DISABLED_LANES: 'vendor update per-lane kill switch (#11065)',
   BREEZE_OEM_UPDATES_ENABLED: 'vendor update rollout flag (#11065, dark by default)',
   BREEZE_OEM_UPDATES_LAB_DEVICE_IDS: 'vendor update lab-device gate override (refused in production)',
@@ -315,6 +319,8 @@ export const INTERNAL_ENV_VARS: Readonly<Record<string, string>> = {
   IP_HISTORY_RETENTION_MAX_BATCHES: 'retention sweep batch knob',
   // IS_*
   IS_HOSTED: 'shown as report.deployMode',
+  // LEARNED_*
+  LEARNED_NETWORKS_INGEST_ENABLED: 'learned networks heartbeat ingest kill switch (default on)',
   // LLM_*
   LLM_EGRESS_EVENTS_RETENTION_BATCH_SIZE: 'retention sweep batch knob',
   LLM_EGRESS_EVENTS_RETENTION_DAYS: 'data retention window',
@@ -367,6 +373,7 @@ export const INTERNAL_ENV_VARS: Readonly<Record<string, string>> = {
   MCP_TASK_POLL_INTERVAL_MS: 'timing knob',
   MCP_TASK_TTL_GRACE_MS: 'timing knob',
   MCP_TOOLS_LIST_PAGE_SIZE: 'paging knob',
+  MCP_TOOL_LIST_DEFAULT: 'tool list presentation default',
   MCP_UNKNOWN_SESSION_ALERT_THRESHOLD: 'alert threshold',
   // METRICS_*
   METRICS_ACTIVE_DEVICE_WINDOW_SECONDS: 'timing knob',
