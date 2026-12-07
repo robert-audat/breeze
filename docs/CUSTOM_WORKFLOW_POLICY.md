@@ -166,21 +166,35 @@ The fork also runs **CUSTOM / Upstream Compatibility Review** from
 
 - The workflow is **not** a required status check and is **not** included in
   `CUSTOM / Required Checks`. Upstream differences never block a merge.
-- It compares the last manually reviewed upstream commit in
-  `scripts/custom-release/workflow-baseline.json` against the synchronized
-  fork `main` tip, and checks whether the changed files are in the PR checkout.
+- It reviews the upstream range the checkout actually integrates: from the
+  last manually reviewed `upstreamCommit` in
+  `scripts/custom-release/workflow-baseline.json` to the merge base of the
+  checkout and the synchronized fork `main`. Upstream commits beyond that
+  merge base are listed separately as pending, never as integrated.
+- On pull requests the reviewed baseline is read from the target branch, so
+  an integration PR may advance the baseline and is still reviewed from the
+  previous one. Pushes read it from the pushed commit.
+- For each mapped upstream workflow it compares the changed jobs and steps.
+  `jobMappings` names the CUSTOM jobs that mirror each upstream job; mappings
+  without an entry mirror every job. A changed mirrored job raises a warning,
+  and a changed step is marked when a CUSTOM workflow runs the same command
+  or local action. Unmirrored jobs are listed without a warning.
+- It lists the repository inputs CUSTOM jobs invoke (scripts, local actions,
+  configs, Dockerfiles) that changed upstream, both integrated and pending.
+  Trigger `paths:` filters and comments are not inputs.
 - It reports upstream changes to workflows, shared `.github/actions/**`,
   app and endpoint tests, endpoint implementations, test configuration,
-  dependencies, and build/security/release inputs.
-- It generates original-to-CUSTOM workflow comparisons for each configured
-  mapping. Those workflows intentionally differ; a textual difference alone
-  is not evidence of a missing change.
+  dependencies, and build/security/release inputs, and whether the checkout
+  carries each integrated file unchanged or modified.
 - Its Actions summary and downloadable artifact include a file inventory,
-  upstream patch, pairwise workflow diffs, and machine-readable JSON.
-  The artifact is retained for 30 days.
+  integrated upstream patch, pairwise original-to-CUSTOM workflow diffs,
+  and machine-readable JSON. The artifact is retained for 30 days.
 
-Implementation: `scripts/custom-release/review-upstream-drift.mjs`.
-The earlier `CUSTOM / Workflow drift advisory` remains in place.
+Implementation: `scripts/custom-release/review-upstream-drift.mjs` with the
+dependency-free workflow parser `scripts/custom-release/workflow-diff.mjs`;
+both are tested in `CUSTOM / Release safety`. The earlier
+`CUSTOM / Workflow drift advisory` remains in place. When a CUSTOM job starts
+or stops mirroring an upstream job, update `jobMappings` in the same PR.
 
 **Upstream update procedure:** Sync `main`, prepare an integration branch
 from `custom`, merge the selected upstream release into that branch, and open
@@ -190,4 +204,6 @@ of `main` alone will not trigger this custom-branch-only workflow.
 
 Only advance `upstreamCommit`, `upstreamRelease`, and the reviewed hash entries
 after the new upstream version has been consciously reviewed and integrated.
-Never update the baseline automatically merely to clear drift warnings.
+Advancing them in the integration PR itself is fine, because the pull request
+review keeps reading the previous baseline from `custom`. Never update the
+baseline automatically merely to clear drift warnings.
